@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wiom - Recharge Flow Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Noto Sans', sans-serif;
+  overflow: hidden;
+}
+
+/* Phone Frame - just a wrapper now */
+.phone-frame {
+  width: 360px;
+  height: 720px;
+  position: relative;
+}
+
+/* Screen area */
+.screen-area {
+  width: 360px;
+  height: 720px;
+  position: relative;
+  overflow: hidden;
+  background: #faf9fc;
+}
+
+/* Individual screens */
+.screen {
+  width: 360px;
+  height: 720px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Status bar */
+.status-bar {
+  height: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  font-size: 12px;
+  color: #161021;
+  background: transparent;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.status-bar img { display: block; }
+.status-bar .time { font-weight: 600; }
+.status-bar .icons { display: flex; gap: 4px; align-items: center; font-size: 11px; }
+
+/* Navigation */
+.nav-controls {
+  position: fixed;
+  bottom: 30px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  z-index: 200;
+}
+.nav-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.15);
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.3); transform: scale(1.1); }
+.nav-btn:disabled { opacity: 0.3; cursor: default; transform: none; }
+.screen-counter {
+  color: rgba(255,255,255,0.7);
+  font-size: 14px;
+  min-width: 60px;
+  text-align: center;
+}
+.screen-label {
+  position: fixed;
+  bottom: 85px;
+  color: rgba(255,255,255,0.5);
+  font-size: 12px;
+  text-align: center;
+  max-width: 300px;
+}
+
+/* ===== SCREEN STYLES ===== */
+
+/* Chat screens common */
+.chat-bg { background: #F5F6F7; }
+.chat-topbar {
+  height: 64px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.chat-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.chat-avatar img { width: 40px; height: 40px; border-radius: 50%; }
+.chat-avatar-info { flex: 1; }
+.chat-avatar-info .name { font-size: 16px; font-weight: 600; color: #161021; }
+.chat-avatar-info .status { font-size: 12px; color: #008043; }
+.chat-topbar-actions { display: flex; gap: 16px; }
+.chat-topbar-actions svg { width: 24px; height: 24px; color: #665e75; }
+
+/* Sticky bar */
+.sticky-bar {
+  flex-shrink: 0;
+  width: 360px;
+  height: 92px;
+}
+.sticky-bar img {
+  width: 360px;
+  height: 92px;
+  display: block;
+}
+
+/* Chat area */
+.chat-area {
+  flex: 1;
+  padding: 16px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #F5F6F7;
+}
+
+/* Yellow instruction card */
+.instruction-card {
+  background: #FFF3CD;
+  border-radius: 12px;
+  padding: 12px 16px;
+  text-align: center;
+}
+.instruction-card .red { color: #d92130; font-size: 12px; font-weight: 500; }
+.instruction-card .bold { font-size: 14px; font-weight: 700; color: #161021; margin-top: 4px; }
+
+/* Chat bubbles */
+.chat-bubble {
+  max-width: 290px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #161021;
+  position: relative;
+}
+.chat-bubble.left {
+  background: #EBEDF0;
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+}
+.chat-bubble.right {
+  background: #D4CCDF;
+  border-bottom-right-radius: 4px;
+  align-self: flex-end;
+}
+.chat-bubble .time {
+  font-size: 11px;
+  color: #a7a1b2;
+  text-align: right;
+  margin-top: 4px;
+}
+.chat-bubble .cta-link {
+  color: #d9008d;
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 0;
+  padding-top: 8px;
+  border-top: 1px solid #D5D8DC;
+  display: block;
+  cursor: pointer;
+  text-align: center;
+}
+.chat-bubble .cta-link + .cta-link {
+  margin-top: 0;
+  padding-top: 8px;
+}
+/* When bubble has CTA, add bottom border on text area */
+.chat-bubble .bubble-text {
+  padding-bottom: 8px;
+}
+
+/* Wiom reply bubble */
+.wiom-reply {
+  background: #D4CCDF;
+  border-radius: 12px;
+  border-bottom-right-radius: 4px;
+  padding: 10px 14px;
+  margin: 4px 0;
+  max-width: 270px;
+  align-self: flex-end;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.wiom-reply .reply-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: #665e75;
+  border-left: 3px solid #d9008d;
+  padding-left: 8px;
+  margin-bottom: 6px;
+}
+.wiom-reply .reply-text { font-size: 13px; color: #444; line-height: 1.4; }
+.wiom-reply .reply-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #161021;
+}
+
+/* Typing dots */
+.typing-dots {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px;
+  background: #EBEDF0;
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+  width: fit-content;
+}
+/* Auto-transition: typing to full message */
+.typing-dots.hidden { display: none; }
+.chat-bubble.reveal {
+  animation: bubbleReveal 0.3s ease both;
+}
+@keyframes bubbleReveal {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.typing-dots span {
+  width: 8px;
+  height: 8px;
+  background: #a7a1b2;
+  border-radius: 50%;
+  animation: typingBounce 1.4s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+/* Chat typing field */
+.chat-typing-field {
+  height: 72px;
+  background: #F5F6F7;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.chat-input {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid #DDD6EA;
+  padding: 0 16px;
+  font-size: 14px;
+  color: #a7a1b2;
+  background: #fff;
+  display: flex;
+  align-items: center;
+}
+.send-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #C4C4C4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Story screens */
+.story-screen {
+  background: #faf9fc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.story-topbar {
+  width: 100%;
+  padding: 12px 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.story-progress {
+  display: flex;
+  gap: 4px;
+  padding: 0 4px;
+}
+.story-progress .bar {
+  flex: 1;
+  height: 2px;
+  background: #e8e0f0;
+  border-radius: 1px;
+  overflow: hidden;
+  position: relative;
+}
+.story-progress .bar .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 0%;
+  background: #d9008d;
+  border-radius: 1px;
+}
+.story-progress .bar.filled .fill { width: 100%; }
+.story-progress .bar.active .fill {
+  animation: storyFill 4s linear forwards;
+}
+@keyframes storyFill {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+.story-topbar-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 8px;
+}
+.story-close {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.story-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 50px 16px 0;
+  text-align: center;
+}
+.story-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #161021;
+  margin-bottom: 40px;
+}
+.story-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #f1edf7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 48px;
+}
+.story-icon svg { width: 36px; height: 36px; color: #665e75; }
+.story-desc {
+  font-size: 16px;
+  font-weight: 500;
+  color: #161021;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.story-subdesc {
+  font-size: 14px;
+  color: #665e75;
+  line-height: 1.5;
+}
+
+/* Story CTA */
+.story-cta-bar {
+  width: 100%;
+  padding: 16px;
+  flex-shrink: 0;
+}
+.story-cta {
+  width: 100%;
+  height: 48px;
+  border-radius: 24px;
+  background: #FF66C9;
+  color: #161021;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Loading / Success screens */
+.center-screen {
+  background: #faf9fc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Orbit loader */
+.orbit-loader {
+  width: 160px;
+  height: 160px;
+  position: relative;
+  margin-bottom: 32px;
+}
+.orbit-circle {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: #F1EDF7;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.orbit-ring {
+  width: 160px;
+  height: 160px;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.orbit-ring svg {
+  width: 160px;
+  height: 160px;
+  transform: rotate(-90deg);
+}
+.orbit-ring circle {
+  fill: none;
+  stroke: #008043;
+  stroke-width: 3;
+  stroke-dasharray: 490;
+  stroke-dashoffset: 490;
+  stroke-linecap: round;
+}
+.orbit-ring.animate circle {
+  animation: drawCircle 2s ease-in-out forwards;
+}
+@keyframes drawCircle {
+  0% { stroke-dashoffset: 490; }
+  100% { stroke-dashoffset: 0; }
+}
+.orbit-dot {
+  width: 14px;
+  height: 14px;
+  background: #008043;
+  border-radius: 50%;
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  margin-left: -7px;
+  transform-origin: 7px 87px;
+}
+.orbit-dot.animate {
+  animation: orbitSpin 2s ease-in-out forwards;
+}
+@keyframes orbitSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Success icon */
+.success-icon {
+  width: 160px;
+  height: 160px;
+  position: relative;
+  margin-bottom: 32px;
+  display: none;
+}
+.success-icon .bg {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: #E6F7EF;
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: successPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.success-icon .check {
+  width: 60px;
+  height: 60px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+@keyframes successPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.center-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #161021;
+  text-align: center;
+}
+.center-subtitle {
+  font-size: 14px;
+  color: #665e75;
+  margin-top: 12px;
+  text-align: center;
+}
+.anim-fade-in {
+  animation: fadeInUp 0.4s ease both;
+}
+@keyframes fadeInUp {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Notification card screen */
+.notif-screen {
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0;
+  position: relative;
+}
+.notif-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: url('../insta.png') center top / cover no-repeat;
+  filter: brightness(0.85);
+}
+.notif-card-wrapper {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  padding: 40px 16px 0;
+}
+.notif-card {
+  background: rgba(255,255,255,0.97);
+  border-radius: 16px;
+  padding: 16px;
+  width: 100%;
+  max-width: 328px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  animation: notifSlideDown 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+}
+@keyframes notifSlideDown {
+  0% { opacity: 0; transform: translateY(-80px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.notif-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.notif-logo {
+  width: 20px;
+  height: 20px;
+  background: #d9008d;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.notif-logo svg { width: 12px; height: 12px; color: white; }
+.notif-app { font-size: 12px; color: #665e75; font-weight: 500; }
+.notif-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #161021;
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+.notif-body {
+  font-size: 13px;
+  color: #665e75;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.notif-action {
+  font-size: 14px;
+  font-weight: 600;
+  color: #d9008d;
+  cursor: pointer;
+}
+
+/* Yellow context screens */
+.yellow-screen {
+  background: #ffd966;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  text-align: center;
+}
+.yellow-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: #161021;
+  line-height: 1.3;
+  margin-bottom: 16px;
+}
+.yellow-subtitle {
+  font-size: 16px;
+  color: #3d3a44;
+  margin-bottom: 40px;
+}
+.yellow-badge {
+  background: #1e162c;
+  color: #fff;
+  padding: 16px 24px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Plan selection screen */
+.plan-screen {
+  background: #faf9fc;
+  display: flex;
+  flex-direction: column;
+}
+.plan-topbar {
+  height: 80px;
+  padding: 24px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.plan-topbar .back-arrow {
+  width: 24px; height: 24px; cursor: pointer;
+}
+.plan-topbar .icons-right { margin-left: auto; display: flex; gap: 12px; }
+.plan-header {
+  padding: 16px 16px 8px;
+}
+.plan-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #161021;
+  line-height: 1.3;
+}
+.plan-header p {
+  font-size: 14px;
+  color: #665e75;
+  margin-top: 8px;
+}
+.plan-cards {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.plan-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.plan-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.plan-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f1edf7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.plan-card-icon svg { width: 24px; height: 24px; color: #665e75; }
+.plan-card-info { flex: 1; }
+.plan-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #161021;
+  margin-bottom: 4px;
+}
+.plan-card-title span { font-weight: 400; }
+.plan-card-desc {
+  font-size: 13px;
+  color: #665e75;
+  margin-bottom: 4px;
+}
+.plan-card-sub {
+  font-size: 12px;
+  color: #a7a1b2;
+}
+.plan-card-arrow {
+  color: #d9008d;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+
+/* Slider screen */
+.slider-section {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.slider-days-display {
+  text-align: center;
+  padding: 16px 0 0;
+}
+.slider-days-num {
+  font-size: 48px;
+  font-weight: 700;
+  color: #161021;
+  line-height: 1;
+}
+.slider-days-label {
+  font-size: 20px;
+  font-weight: 500;
+  color: #665e75;
+  margin-left: 6px;
+}
+.slider-track-wrap {
+  padding: 0 8px;
+  position: relative;
+}
+.slider-track {
+  position: relative;
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+.slider-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #E8E4F0;
+  border-radius: 2px;
+  transform: translateY(-50%);
+}
+.slider-line-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 3px;
+  background: #d9008d;
+  border-radius: 2px;
+  transform: translateY(-50%);
+  transition: width 0.2s;
+}
+.slider-dots {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 2;
+}
+.slider-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #E8E4F0;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.slider-dot.active {
+  background: #d9008d;
+  width: 12px;
+  height: 12px;
+}
+.slider-dot.passed {
+  background: #d9008d;
+}
+.slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d9008d;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(217,0,141,0.3);
+  z-index: 3;
+  transition: left 0.2s;
+  pointer-events: none;
+}
+.slider-milestones {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0 24px;
+  font-size: 11px;
+  color: #a7a1b2;
+}
+.slider-milestones span {
+  width: 10px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.slider-milestones span.active-label {
+  color: #d9008d;
+  font-weight: 600;
+}
+.recharge-detail-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.recharge-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+}
+.recharge-label {
+  font-size: 14px;
+  color: #665e75;
+}
+.recharge-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #161021;
+}
+.recharge-divider {
+  height: 1px;
+  background: #F1EDF7;
+}
+.slider-cta-bar {
+  padding: 12px 16px 16px;
+  flex-shrink: 0;
+}
+
+/* Screen label below phone */
+.flow-label {
+  position: fixed;
+  top: 30px;
+  color: rgba(255,255,255,0.4);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="flow-label">Wiom Recharge Flow Prototype</div>
+
+<div class="phone-frame">
+  <div class="screen-area">
+
+    <!-- Screen 1: Push Notification -->
+    <div class="screen notif-screen active" data-label="Push Notification">
+      <div class="notif-bg"></div>
+      <div class="notif-card-wrapper">
+        <div class="notif-card">
+          <div class="notif-header">
+            <div class="notif-logo">
+              <img src="New flow - Migration flow for old users on 50/wiom-icon.svg" width="20" height="20" alt="Wiom" style="border-radius:50%;">
+            </div>
+            <span class="notif-app">WIOM</span>
+          </div>
+          <div class="notif-title">&#x0906;&#x092A;&#x0915;&#x093E; &#x0918;&#x0930; &#x0915;&#x093E; &#x0928;&#x0947;&#x091F; &#x091C;&#x0932;&#x094D;&#x0926; &#x0916;&#x0924;&#x094D;&#x092E; &#x0939;&#x094B; &#x0930;&#x0939;&#x093E; &#x0939;&#x0948;</div>
+          <div class="notif-body">&#x0928;&#x0947;&#x091F; &#x091A;&#x093E;&#x0932;&#x0942; &#x0930;&#x0916;&#x0928;&#x0947; &#x0915;&#x0947; &#x0932;&#x093F;&#x090F; &#x0905;&#x092D;&#x0940; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930; &#x0932;&#x0947;&#x0902;</div>
+          <div class="notif-action" onclick="navigate(1)" style="cursor:pointer;">&#x092A;&#x0942;&#x0930;&#x0940; &#x091C;&#x093E;&#x0928;&#x0915;&#x093E;&#x0930;&#x0940; &#x0926;&#x0947;&#x0916;&#x0947;&#x0902;</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 2: Context - When plan is near expiring -->
+    <div class="screen yellow-screen" data-label="Context: Plan Near Expiry">
+      <div class="status-bar" style="position:absolute;top:0;width:100%;">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <div class="yellow-title">When plan is near expiring</div>
+      <div class="yellow-subtitle">E.g. 2 hrs/days before plan expiry</div>
+      <div class="yellow-badge" onclick="navigate(1)" style="cursor:pointer;">User is on 50mbps plan</div>
+    </div>
+
+    <!-- Screen 3: Chat - Typing (was screen 4) -->
+    <div class="screen chat-bg" data-label="Chat: Typing Indicator">
+      <div class="status-bar">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <div class="chat-topbar">
+        <div class="chat-avatar">
+          <img src="New flow - Migration flow for old users on 50/wiom-icon.svg" width="40" height="40" alt="Vyom">
+        </div>
+        <div class="chat-avatar-info">
+          <div class="name">&#x0935;&#x094D;&#x092F;&#x094B;&#x092E;</div>
+          <div class="status">&#x0911;&#x0928;&#x0932;&#x093E;&#x0907;&#x0928;</div>
+        </div>
+        <div class="chat-topbar-actions">
+          <img src="New flow - Migration flow for old users on 50/call_outline.svg" width="24" height="24" alt="Call">
+          <img src="New flow - Migration flow for old users on 50/more_icon.svg" width="24" height="24" alt="More">
+        </div>
+      </div>
+      <div class="sticky-bar">
+        <img src="NEW Sticky Top Bar.svg" alt="Sticky Bar">
+      </div>
+      <div class="chat-area">
+        <div class="typing-dots" id="typingDots">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="chat-bubble left" id="typingReveal" style="display:none;">
+          <div>&#x0906;&#x092A;&#x0915;&#x093E; &#x0918;&#x0930; &#x0915;&#x093E; &#x0928;&#x0947;&#x091F; &#x0905;&#x092C; &#x0906;&#x092A;&#x0915;&#x0940; &#x092E;&#x0930;&#x094D;&#x091C;&#x093C;&#x0940; &#x0938;&#x0947; &#x091A;&#x0932;&#x0947;&#x0917;&#x093E;&#x0964;<br>&#x091C;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x091A;&#x093E;&#x0939;&#x0947;&#x0902;, &#x0909;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x091A;&#x093E;&#x0932;&#x0942; &#x0930;&#x0916;&#x0947;&#x0902;&#x0964;</div>
+          <div class="time">10:15 AM</div>
+          <div class="cta-link" onclick="navigate(1)">&#x0938;&#x092E;&#x091D;&#x0947;&#x0902;</div>
+        </div>
+      </div>
+      <div class="chat-typing-field">
+        <div class="chat-input">&#x092F;&#x0939;&#x093E;&#x0901; &#x092A;&#x0942;&#x091B;&#x0947;&#x0902;....</div>
+        <div class="send-btn">
+          <img src="New flow - Migration flow for old users on 50/send.svg" width="20" height="20" alt="Send">
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 4: Story 1 - Flexible net -->
+    <div class="screen story-screen" data-label="Story 1: Flexible Net" data-story="0">
+      <div class="story-topbar">
+        <div class="story-progress">
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="story-topbar-row">
+          <div class="story-close">
+            <img src="New flow - Migration flow for old users on 50/language_icon.svg" width="24" height="24" alt="Language">
+          </div>
+        </div>
+      </div>
+      <div class="story-content">
+        <div class="story-title">&#x0918;&#x0930; &#x0915;&#x093E; &#x0928;&#x0947;&#x091F;, &#x0905;&#x092C; &#x0914;&#x0930; &#x0932;&#x091A;&#x0940;&#x0932;&#x093E;</div>
+        <div class="story-icon">
+          <img src="New flow - Migration flow for old users on 50/event_available.svg" width="36" height="36" alt="Calendar">
+        </div>
+        <div class="story-desc">&#x0905;&#x092C; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0947; &#x0939;&#x093F;&#x0938;&#x093E;&#x092C; &#x0938;&#x0947; &#x091A;&#x0932;&#x0924;&#x093E; &#x0939;&#x0948;</div>
+        <div class="story-subdesc">&#x0928;&#x0947;&#x091F; &#x092A;&#x0939;&#x0932;&#x0947; &#x091C;&#x0948;&#x0938;&#x093E; &#x0939;&#x0940; &#x091A;&#x0932;&#x0947;&#x0917;&#x093E;&#x0964;</div>
+      </div>
+    </div>
+
+    <!-- Screen 5: Story 2 - Pay as you use -->
+    <div class="screen story-screen" data-label="Story 2: Pay As You Use" data-story="1">
+      <div class="story-topbar">
+        <div class="story-progress">
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="story-topbar-row">
+          <div class="story-close">
+            <img src="New flow - Migration flow for old users on 50/language_icon.svg" width="24" height="24" alt="Language">
+          </div>
+        </div>
+      </div>
+      <div class="story-content">
+        <div class="story-title">&#x092D;&#x0941;&#x0917;&#x0924;&#x093E;&#x0928; &#x0906;&#x092A;&#x0915;&#x0947; &#x0939;&#x093F;&#x0938;&#x093E;&#x092C; &#x0938;&#x0947;</div>
+        <div class="story-icon">
+          <img src="New flow - Migration flow for old users on 50/rupee_repeat.svg" width="36" height="36" alt="Rupee Repeat">
+        </div>
+        <div class="story-desc">&#x0906;&#x092A; &#x091C;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0928;&#x0947;&#x091F; &#x091A;&#x0932;&#x093E;&#x090F;&#x0901;,<br>&#x0909;&#x0924;&#x0928;&#x093E; &#x0939;&#x0940; &#x092D;&#x0941;&#x0917;&#x0924;&#x093E;&#x0928; &#x0915;&#x0930;&#x0947;&#x0902;&#x0964;<br>&#x0928; &#x091C;&#x094D;&#x092F;&#x093E;&#x0926;&#x093E;, &#x0928; &#x0915;&#x092E;&#x0964;</div>
+        <div class="story-subdesc">&#x091C;&#x092C; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C;, &#x0924;&#x092C; &#x0928;&#x0947;&#x091F;</div>
+      </div>
+    </div>
+
+    <!-- Screen 6: Story 3 - Safe & Reliable -->
+    <div class="screen story-screen" data-label="Story 3: Safe & Reliable" data-story="2">
+      <div class="story-topbar">
+        <div class="story-progress">
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="story-topbar-row">
+          <div class="story-close">
+            <img src="New flow - Migration flow for old users on 50/language_icon.svg" width="24" height="24" alt="Language">
+          </div>
+        </div>
+      </div>
+      <div class="story-content">
+        <div class="story-title">&#x0938;&#x0941;&#x0930;&#x0915;&#x094D;&#x0937;&#x093F;&#x0924; &#x0914;&#x0930; &#x092D;&#x0930;&#x094B;&#x0938;&#x0947;&#x092E;&#x0902;&#x0926;</div>
+        <div class="story-icon" style="background:#e6f7ef;">
+          <img src="New flow - Migration flow for old users on 50/confim_password.svg" width="36" height="36" alt="Shield">
+        </div>
+        <div class="story-desc">&#x0928;&#x0947;&#x091F; &#x092C;&#x0949;&#x0915;&#x094D;&#x0938; &#x0932;&#x094C;&#x091F;&#x093E;&#x0928;&#x0947; &#x092A;&#x0930;<br>&#x20B9;100 &#x0935;&#x093E;&#x092A;&#x093F;&#x0938; &#x092E;&#x093F;&#x0932;&#x0947;&#x0902;&#x0917;&#x0947;&#x0964;</div>
+        <div class="story-subdesc">&#x091C;&#x092C; &#x091A;&#x093E;&#x0939;&#x0947;&#x0902; &#x092C;&#x0902;&#x0926; &#x0915;&#x0930; &#x0938;&#x0915;&#x0924;&#x0947; &#x0939;&#x0948;&#x0902;&#x0964;</div>
+      </div>
+    </div>
+
+    <!-- Screen 7: Story 4 - Next recharge + CTA -->
+    <div class="screen story-screen" data-label="Story 4: Recharge" data-story="3">
+      <div class="story-topbar">
+        <div class="story-progress">
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="story-topbar-row">
+          <div class="story-close">
+            <img src="New flow - Migration flow for old users on 50/language_icon.svg" width="24" height="24" alt="Language">
+          </div>
+        </div>
+      </div>
+      <div class="story-content">
+        <div class="story-title">&#x0905;&#x0917;&#x0932;&#x0947; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0938;&#x0947;</div>
+        <div class="story-icon">
+          <img src="New flow - Migration flow for old users on 50/list.svg" width="36" height="36" alt="List">
+        </div>
+        <div class="story-desc">&#x092A;&#x0942;&#x0930;&#x0947; 28 &#x0926;&#x093F;&#x0928; &#x0915;&#x093E; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x20B9;565 &#x0939;&#x094B;&#x0917;&#x093E;&#x0964;</div>
+        <div class="story-subdesc">&#x0905;&#x092C; &#x0906;&#x092A; &#x0915;&#x092E; &#x0926;&#x093F;&#x0928;&#x094B;&#x0902; &#x0915;&#x093E; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x092D;&#x0940; &#x091A;&#x0941;&#x0928; &#x0938;&#x0915;&#x0924;&#x0947; &#x0939;&#x0948;&#x0902;<br>&#x0924;&#x093E;&#x0915;&#x093F; &#x0916;&#x0930;&#x094D;&#x091A; &#x0906;&#x092A;&#x0915;&#x0947; &#x0939;&#x093F;&#x0938;&#x093E;&#x092C; &#x0938;&#x0947; &#x0930;&#x0939;&#x0947;&#x0964;</div>
+      </div>
+      <div class="story-cta-bar">
+        <img src="Apply Coupon.svg" alt="Apply Coupon" style="width:100%;margin-bottom:12px;">
+        <button class="story-cta" onclick="navigate(1)">क्लेम करें</button>
+      </div>
+    </div>
+
+    <!-- Screen 8: Loading → Success (animated) -->
+    <div class="screen center-screen" id="animScreen" data-label="Loading & Success">
+      <div class="status-bar" style="position:absolute;top:0;width:100%;">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <!-- Phase 1: Orbit loading -->
+      <div id="animLoading" style="text-align:center;">
+        <div class="orbit-loader" style="margin:0 auto 32px;">
+          <div class="orbit-circle"></div>
+          <div class="orbit-ring" id="orbitRing">
+            <svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="78"/></svg>
+          </div>
+          <div class="orbit-dot" id="orbitDot"></div>
+        </div>
+        <div class="center-title" id="loadingTitle">धैर्य रखें</div>
+        <div class="center-subtitle" id="loadingSubtitle">आपका फ्री इंटरनेट जोड़ा जा रहा है</div>
+      </div>
+      <!-- Phase 2: Success -->
+      <div id="animSuccess" style="display:none;text-align:center;">
+        <div class="success-icon" style="display:block;margin:0 auto 32px;">
+          <div class="bg"></div>
+          <svg class="check" viewBox="0 0 24 24" fill="#008043"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        </div>
+        <div class="center-title anim-fade-in" id="successTitle" style="display:none;">2 दिन का फ्री नेट मिल गया</div>
+      </div>
+    </div>
+
+    <!-- Screen 9: Chat - Confirmation + Free net (merged, typing→reveal) -->
+    <div class="screen chat-bg" data-label="Chat: Confirmation & Free Net" onclick="if(current===8)navigate(1)">
+      <div class="status-bar">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <div class="chat-topbar">
+        <div class="chat-avatar">
+          <img src="New flow - Migration flow for old users on 50/wiom-icon.svg" width="40" height="40" alt="Vyom">
+        </div>
+        <div class="chat-avatar-info">
+          <div class="name">&#x0935;&#x094D;&#x092F;&#x094B;&#x092E;</div>
+          <div class="status">&#x0911;&#x0928;&#x0932;&#x093E;&#x0907;&#x0928;</div>
+        </div>
+        <div class="chat-topbar-actions">
+          <img src="New flow - Migration flow for old users on 50/call_outline.svg" width="24" height="24" alt="Call">
+          <img src="New flow - Migration flow for old users on 50/more_icon.svg" width="24" height="24" alt="More">
+        </div>
+      </div>
+      <div class="sticky-bar">
+        <img src="NEW Sticky Top Bar.svg" alt="Sticky Bar">
+      </div>
+      <div class="chat-area">
+        <div class="chat-bubble left">
+          <div>&#x0906;&#x092A;&#x0915;&#x093E; &#x0918;&#x0930; &#x0915;&#x093E; &#x0928;&#x0947;&#x091F; &#x0905;&#x092C; &#x0906;&#x092A;&#x0915;&#x0940; &#x092E;&#x0930;&#x094D;&#x091C;&#x093C;&#x0940; &#x0938;&#x0947; &#x091A;&#x0932;&#x0947;&#x0917;&#x093E;&#x0964;<br>&#x091C;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x091A;&#x093E;&#x0939;&#x0947;&#x0902;, &#x0909;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x091A;&#x093E;&#x0932;&#x0942; &#x0930;&#x0916;&#x0947;&#x0902;&#x0964;</div>
+          <div class="time">10:15 AM</div>
+          <div class="cta-link" style="color:#a7a1b2;pointer-events:none;">समझें</div>
+        </div>
+        <div style="align-self:flex-end;">
+          <img src="Chat Messages user.svg" width="336" height="148" alt="User Reply" style="width:100%;max-width:336px;height:auto;">
+        </div>
+        <div class="typing-dots" id="typingDots2">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="chat-bubble left" id="typingReveal2" style="display:none;">
+          <div><strong>2 &#x0926;&#x093F;&#x0928; &#x0915;&#x093E; &#x092B;&#x094D;&#x0930;&#x0940; &#x0928;&#x0947;&#x091F;</strong> &#x0906;&#x092A;&#x0915;&#x0947; &#x0916;&#x093E;&#x0924;&#x0947; &#x092E;&#x0947;&#x0902; &#x091C;&#x094B;&#x0921;&#x093C; &#x0926;&#x093F;&#x092F;&#x093E; &#x0917;&#x092F;&#x093E; &#x0939;&#x0948;!<br>&#x0905;&#x092C; &#x092A;&#x0930;&#x093F;&#x0935;&#x093E;&#x0930; &#x0915;&#x0947; &#x0938;&#x093E;&#x0925; &#x0906;&#x0930;&#x093E;&#x092E; &#x0938;&#x0947; &#x0928;&#x0947;&#x091F; &#x0915;&#x093E; &#x0906;&#x0928;&#x0902;&#x0926; &#x0932;&#x0947;&#x0902; &#x0914;&#x0930; &#x0905;&#x092A;&#x0928;&#x0940; &#x0938;&#x0941;&#x0935;&#x093F;&#x0927;&#x093E; &#x0905;&#x0928;&#x0941;&#x0938;&#x093E;&#x0930; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930;&#x0947;&#x0902;&#x0964;</div>
+          <div class="time">10:15 AM</div>
+        </div>
+      </div>
+      <div class="chat-typing-field">
+        <div class="chat-input">&#x092F;&#x0939;&#x093E;&#x0901; &#x092A;&#x0942;&#x091B;&#x0947;&#x0902;....</div>
+        <div class="send-btn">
+          <img src="New flow - Migration flow for old users on 50/send.svg" width="20" height="20" alt="Send">
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 10: After free net expired -->
+    <div class="screen yellow-screen" data-label="Context: Free Net Expired" onclick="navigate(1)" style="cursor:pointer;">
+      <div class="status-bar" style="position:absolute;top:0;width:100%;">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <div class="yellow-title">After 2 days of free net got expired</div>
+    </div>
+
+    <!-- Screen 11: Chat - Plan expiring (typing→reveal) -->
+    <div class="screen chat-bg" data-label="Chat: Plan Expiring Alert">
+      <div class="status-bar">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <div class="chat-topbar">
+        <div class="chat-avatar">
+          <img src="New flow - Migration flow for old users on 50/wiom-icon.svg" width="40" height="40" alt="Vyom">
+        </div>
+        <div class="chat-avatar-info">
+          <div class="name">&#x0935;&#x094D;&#x092F;&#x094B;&#x092E;</div>
+          <div class="status">&#x0911;&#x0928;&#x0932;&#x093E;&#x0907;&#x0928;</div>
+        </div>
+        <div class="chat-topbar-actions">
+          <img src="New flow - Migration flow for old users on 50/call_outline.svg" width="24" height="24" alt="Call">
+          <img src="New flow - Migration flow for old users on 50/more_icon.svg" width="24" height="24" alt="More">
+        </div>
+      </div>
+      <div class="sticky-bar">
+        <img src="NEW Sticky Top Bar.svg" alt="Sticky Bar">
+      </div>
+      <div class="chat-area">
+        <div class="instruction-card">
+          <div class="red">This is not part of design</div>
+          <div class="bold">keep the previous chat history as is</div>
+        </div>
+        <div class="typing-dots" id="typingDots3">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="chat-bubble left" id="typingReveal3" style="display:none;max-width:300px;">
+          <div>&#x0906;&#x092A;&#x0915;&#x093E; &#x0918;&#x0930; &#x0915;&#x093E; &#x0928;&#x0947;&#x091F; &#x091C;&#x0932;&#x094D;&#x0926;&#x0940; &#x0916;&#x0924;&#x094D;&#x092E; &#x0939;&#x094B; &#x0930;&#x0939;&#x093E; &#x0939;&#x0948;&#x0964;<br>&#x092A;&#x0930; &#x091F;&#x0947;&#x0902;&#x0936;&#x0928; &#x0915;&#x0940; &#x091C;&#x093C;&#x0930;&#x0942;&#x0930;&#x0924; &#x0928;&#x0939;&#x0940;&#x0902;</div>
+          <div style="margin-top:12px;font-size:13px;color:#665e75;line-height:1.5;">&#x0935;&#x094D;&#x092F;&#x094B;&#x092E; &#x0905;&#x092C; &#x092E;&#x093E;&#x0938;&#x093F;&#x0915; &#x092A;&#x094D;&#x0932;&#x093E;&#x0928; &#x092A;&#x0930; &#x0928;&#x0939;&#x0940;&#x0902;, &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x092E;&#x0949;&#x0921;&#x0932; &#x092A;&#x0930; &#x091A;&#x0932;&#x0924;&#x093E; &#x0939;&#x0948;&#x0964; &#x091C;&#x093F;&#x0938;&#x092E;&#x0947; &#x092A;&#x0942;&#x0930;&#x093E; &#x0915;&#x0902;&#x091F;&#x094D;&#x0930;&#x094B;&#x0932; &#x0906;&#x092A;&#x0915;&#x0947; &#x0939;&#x093E;&#x0925; &#x092E;&#x0947;&#x0902; &#x0939;&#x094B;&#x0924;&#x093E; &#x0939;&#x0948;&#x0964; &#x091C;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0928;&#x0947;&#x091F; &#x091A;&#x093E;&#x0939;&#x093F;&#x090F;, &#x0909;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0915;&#x093E; &#x0939;&#x0940; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930;&#x0947;&#x0902;&#x0964;</div>
+          <div class="time">10:15 AM</div>
+          <div class="cta-link" onclick="navigate(1)" style="cursor:pointer;">&#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930;&#x0947;&#x0902;</div>
+        </div>
+      </div>
+      <div class="chat-typing-field">
+        <div class="chat-input">&#x092F;&#x0939;&#x093E;&#x0901; &#x092A;&#x0942;&#x091B;&#x0947;&#x0902;....</div>
+        <div class="send-btn">
+          <img src="New flow - Migration flow for old users on 50/send.svg" width="20" height="20" alt="Send">
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 11: Plan selection -->
+    <div class="screen plan-screen" data-label="Plan Selection">
+      <div class="plan-topbar">
+        <div class="back-arrow">
+          <img src="New flow - Migration flow for old users on 50/arrow_back.svg" width="24" height="24" alt="Back">
+        </div>
+        <div class="icons-right">
+          <img src="New flow - Migration flow for old users on 50/customer_care.svg" width="24" height="24" alt="Support">
+          <img src="New flow - Migration flow for old users on 50/language_icon.svg" width="24" height="24" alt="Language">
+        </div>
+      </div>
+      <div class="plan-header">
+        <h2>&#x0907;&#x0938; &#x092C;&#x093E;&#x0930; &#x0928;&#x0947;&#x091F; &#x0915;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x091A;&#x0932;&#x093E;&#x0928;&#x093E; &#x0939;&#x0948;?</h2>
+        <p>&#x0907;&#x0938; &#x092C;&#x093E;&#x0930; &#x0906;&#x092A; &#x091C;&#x0948;&#x0938;&#x0947; &#x092A;&#x0942;&#x0930;&#x093E; &#x092E;&#x0939;&#x0940;&#x0928;&#x093E; &#x0930;&#x0916; &#x0938;&#x0915;&#x0924;&#x0947; &#x0939;&#x0948;&#x0902;&#x0964;</p>
+      </div>
+      <div class="plan-cards">
+        <div class="plan-card">
+          <div class="plan-card-icon">
+            <img src="New flow - Migration flow for old users on 50/Calendar month.svg" width="24" height="24" alt="Calendar">
+          </div>
+          <div class="plan-card-info">
+            <div class="plan-card-title"><strong>&#x092A;&#x0942;&#x0930;&#x093E; &#x092E;&#x0939;&#x0940;&#x0928;&#x093E;</strong> <span>(&#x0907;&#x0938; &#x092C;&#x093E;&#x0930;)</span></div>
+            <div class="plan-card-desc">&#x20B9;500 &mdash; &#x092A;&#x0939;&#x0932;&#x0947; &#x091C;&#x0948;&#x0938;&#x093E;</div>
+            <div class="plan-card-sub">&#x0905;&#x0917;&#x0932;&#x0940; &#x092C;&#x093E;&#x0930; 28 &#x0926;&#x093F;&#x0928; &#x20B9;565 &#x0939;&#x094B;&#x0902;&#x0917;&#x0947;&#x0964;</div>
+          </div>
+          <div class="plan-card-arrow">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="#d9008d"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-card-icon">
+            <img src="New flow - Migration flow for old users on 50/Edit calendar.svg" width="24" height="24" alt="Edit Calendar">
+          </div>
+          <div class="plan-card-info">
+            <div class="plan-card-title"><strong>&#x0905;&#x092A;&#x0928;&#x0947; &#x0939;&#x093F;&#x0938;&#x093E;&#x092C; &#x0938;&#x0947;</strong> <span>(&#x0926;&#x093F;&#x0928; &#x091A;&#x0941;&#x0928;&#x0947;&#x0902;)</span></div>
+            <div class="plan-card-desc">&#x0926;&#x093F;&#x0928; &#x0915;&#x0947; &#x0939;&#x093F;&#x0938;&#x093E;&#x092C; &#x0938;&#x0947; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0930;&#x0939;&#x0947;&#x0917;&#x093E;&#x0964;</div>
+            <div class="plan-card-sub">1, 2, 7 &#x092F;&#x093E; 14 &#x0926;&#x093F;&#x0928; &#x0938;&#x0947; &#x0915;&#x0930; &#x0938;&#x0915;&#x0924;&#x0947; &#x0939;&#x0948;&#x0902;&#x0964;</div>
+          </div>
+          <div class="plan-card-arrow">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="#d9008d"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Screen 13: Custom recharge slider -->
+    <div class="screen plan-screen" data-label="Custom Recharge">
+      <div class="plan-topbar">
+        <div class="back-arrow">
+          <img src="New flow - Migration flow for old users on 50/arrow_back.svg" width="24" height="24" alt="Back">
+        </div>
+        <div class="icons-right">
+          <img src="New flow - Migration flow for old users on 50/customer_care.svg" width="24" height="24" alt="Support">
+          <img src="New flow - Migration flow for old users on 50/language_icon.svg" width="24" height="24" alt="Language">
+        </div>
+      </div>
+      <div class="plan-header">
+        <h2>अपने हिसाब से रिचार्ज चुनें</h2>
+        <p>स्लाइडर को आगे पीछे करके जितने दिन का रिचार्ज चाहते हैं वो चुन सकते हैं</p>
+      </div>
+
+      <!-- Slider section -->
+      <div class="slider-section">
+        <div class="slider-days-display">
+          <span class="slider-days-num" id="sliderDaysNum">7</span>
+          <span class="slider-days-label">दिन</span>
+        </div>
+
+        <div class="slider-track-wrap" id="sliderWrap">
+          <div class="slider-track">
+            <div class="slider-line"></div>
+            <div class="slider-line-fill" id="sliderFill"></div>
+            <div class="slider-dots" id="sliderDots">
+              <div class="slider-dot" data-idx="0"></div>
+              <div class="slider-dot" data-idx="1"></div>
+              <div class="slider-dot" data-idx="2"></div>
+              <div class="slider-dot" data-idx="3"></div>
+              <div class="slider-dot" data-idx="4"></div>
+              <div class="slider-dot" data-idx="5"></div>
+              <div class="slider-dot" data-idx="6"></div>
+              <div class="slider-dot" data-idx="7"></div>
+            </div>
+            <div class="slider-thumb" id="sliderThumb"></div>
+          </div>
+          <div class="slider-milestones" id="sliderLabels">
+            <span>1</span><span>2</span><span>7</span><span>14</span><span>28</span><span>84</span><span>112</span><span>360</span>
+          </div>
+        </div>
+
+        <!-- Details card -->
+        <div class="recharge-detail-card">
+          <div class="recharge-row">
+            <span class="recharge-label">नेट खर्च</span>
+            <span class="recharge-value" id="rchgCost">₹140</span>
+          </div>
+          <div class="recharge-divider"></div>
+          <div class="recharge-row">
+            <span class="recharge-label">प्रति दिन</span>
+            <span class="recharge-value" id="rchgPerDay">₹20/दिन</span>
+          </div>
+          <div class="recharge-divider"></div>
+          <div class="recharge-row">
+            <span class="recharge-label">स्पीड</span>
+            <span class="recharge-value">100 Mbps</span>
+          </div>
+          <div class="recharge-divider"></div>
+          <div class="recharge-row">
+            <span class="recharge-label">डेटा</span>
+            <span class="recharge-value">अनलिमिटेड</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="slider-cta-bar">
+        <button class="story-cta" id="sliderCta">भुगतान करें ₹140</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Navigation Controls -->
+<div class="nav-controls">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">&#x2190;</button>
+  <span class="screen-counter" id="counter">1 / 13</span>
+  <button class="nav-btn" id="nextBtn" onclick="navigate(1)">&#x2192;</button>
+</div>
+
+<script>
+let current = 0;
+const screens = document.querySelectorAll('.screen');
+const counter = document.getElementById('counter');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+// === Constants ===
+const TYPING_IDX = 2;
+const TYPING2_IDX = 8;
+const TYPING3_IDX = 10;
+const STORY_FIRST = 3;
+const STORY_LAST = 6;
+const ANIM_IDX = 7;
+const STORY_MS = 4000;
+
+// === Timers ===
+let typingTimer = null;
+let typingTimer2 = null;
+let typingTimer3 = null;
+let storyTimer = null;
+let animTimers = [];
+
+// === Main navigate ===
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= screens.length) return;
+
+  // Leave current screen
+  screens[current].classList.remove('active');
+  clearTimeout(typingTimer);
+  clearTimeout(typingTimer2);
+  clearTimeout(typingTimer3);
+  clearTimeout(storyTimer);
+  animTimers.forEach(t => clearTimeout(t));
+  animTimers = [];
+
+  current = next;
+  screens[current].classList.add('active');
+
+  // Update counter
+  counter.textContent = (current + 1) + ' / ' + screens.length;
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = current === screens.length - 1;
+
+  // Trigger animations for current screen
+  if (current === 0) replayNotif();
+  if (current === TYPING_IDX) startTyping();
+  if (current === TYPING2_IDX) startTyping2();
+  if (current === TYPING3_IDX) startTyping3();
+  if (current >= STORY_FIRST && current <= STORY_LAST) startStory();
+  if (current === ANIM_IDX) startAnim();
+}
+
+// === Notification replay ===
+function replayNotif() {
+  var card = screens[0].querySelector('.notif-card');
+  if (card) { card.style.animation = 'none'; card.offsetHeight; card.style.animation = ''; }
+}
+
+// === Typing → message ===
+function startTyping() {
+  var dots = document.getElementById('typingDots');
+  var reveal = document.getElementById('typingReveal');
+  if (!dots || !reveal) return;
+  dots.style.display = '';
+  reveal.style.display = 'none';
+  reveal.classList.remove('reveal');
+  typingTimer = setTimeout(function() {
+    if (current !== TYPING_IDX) return;
+    dots.style.display = 'none';
+    reveal.style.display = '';
+    reveal.classList.add('reveal');
+  }, 3000);
+}
+
+// === Typing 2 → message (screen 9) ===
+function startTyping2() {
+  var dots = document.getElementById('typingDots2');
+  var reveal = document.getElementById('typingReveal2');
+  if (!dots || !reveal) return;
+  dots.style.display = '';
+  reveal.style.display = 'none';
+  reveal.classList.remove('reveal');
+  typingTimer2 = setTimeout(function() {
+    if (current !== TYPING2_IDX) return;
+    dots.style.display = 'none';
+    reveal.style.display = '';
+    reveal.classList.add('reveal');
+  }, 3000);
+}
+
+// === Typing 3 → message (screen 10) ===
+function startTyping3() {
+  var dots = document.getElementById('typingDots3');
+  var reveal = document.getElementById('typingReveal3');
+  if (!dots || !reveal) return;
+  dots.style.display = '';
+  reveal.style.display = 'none';
+  reveal.classList.remove('reveal');
+  typingTimer3 = setTimeout(function() {
+    if (current !== TYPING3_IDX) return;
+    dots.style.display = 'none';
+    reveal.style.display = '';
+    reveal.classList.add('reveal');
+  }, 3000);
+}
+
+// === Story onboarding ===
+function startStory() {
+  clearTimeout(storyTimer);
+  var idx = current;
+  var storyNum = idx - STORY_FIRST;
+  var bars = screens[idx].querySelectorAll('.story-progress .bar');
+  // Update all progress bars
+  for (var i = 0; i < bars.length; i++) {
+    var fill = bars[i].querySelector('.fill');
+    bars[i].className = 'bar';
+    if (fill) { fill.style.animation = 'none'; fill.style.width = '0%'; }
+    if (i < storyNum) {
+      bars[i].classList.add('filled');
+      if (fill) fill.style.width = '100%';
+    } else if (i === storyNum) {
+      if (fill) {
+        void fill.offsetWidth;
+        fill.style.animation = 'storyFill ' + (STORY_MS/1000) + 's linear forwards';
+      }
+    }
+  }
+  // Auto-advance (not on last)
+  if (idx < STORY_LAST) {
+    storyTimer = setTimeout(function() {
+      if (current === idx) navigate(1);
+    }, STORY_MS);
+  }
+}
+
+// Tap story to advance
+document.querySelectorAll('.story-screen').forEach(function(screen) {
+  screen.addEventListener('click', function(e) {
+    if (e.target.closest('.story-cta') || e.target.closest('.story-cta-bar')) return;
+    var idx = Array.from(screens).indexOf(screen);
+    if (idx >= STORY_FIRST && idx < STORY_LAST && current === idx) {
+      clearTimeout(storyTimer);
+      navigate(1);
+    }
+  });
+});
+
+// === Orbit animation ===
+function startAnim() {
+  animTimers.forEach(function(t) { clearTimeout(t); });
+  animTimers = [];
+  var loading = document.getElementById('animLoading');
+  var success = document.getElementById('animSuccess');
+  var successTitle = document.getElementById('successTitle');
+  var ring = document.getElementById('orbitRing');
+  var dot = document.getElementById('orbitDot');
+  if (!loading || !success) return;
+  loading.style.display = '';
+  success.style.display = 'none';
+  if (successTitle) successTitle.style.display = 'none';
+  ring.classList.remove('animate'); dot.classList.remove('animate');
+  void ring.offsetWidth;
+  ring.classList.add('animate'); dot.classList.add('animate');
+  animTimers.push(setTimeout(function() {
+    loading.style.display = 'none';
+    success.style.display = '';
+  }, 2200));
+  animTimers.push(setTimeout(function() {
+    if (successTitle) successTitle.style.display = '';
+  }, 3000));
+  animTimers.push(setTimeout(function() {
+    if (current === ANIM_IDX) navigate(1);
+  }, 5000));
+}
+
+// === Keyboard ===
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowRight' || e.key === ' ') navigate(1);
+  if (e.key === 'ArrowLeft') navigate(-1);
+});
+
+// === Touch/swipe ===
+var touchStartX = 0;
+document.querySelector('.screen-area').addEventListener('touchstart', function(e) {
+  touchStartX = e.touches[0].clientX;
+});
+document.querySelector('.screen-area').addEventListener('touchend', function(e) {
+  var diff = touchStartX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1);
+});
+
+// === Recharge slider ===
+var MILESTONES = [1, 2, 7, 14, 28, 84, 112, 360];
+var PRICES =     [23, 45, 155, 305, 600, 1625, 2100, 6393];
+var sliderIdx = 2; // default 7 days
+var sliderDaysNum = document.getElementById('sliderDaysNum');
+var rchgCost = document.getElementById('rchgCost');
+var rchgPerDay = document.getElementById('rchgPerDay');
+var sliderCta = document.getElementById('sliderCta');
+var sliderFill = document.getElementById('sliderFill');
+var sliderThumb = document.getElementById('sliderThumb');
+var sliderDots = document.querySelectorAll('.slider-dot');
+var sliderLabels = document.querySelectorAll('#sliderLabels span');
+
+function setSlider(idx) {
+  sliderIdx = idx;
+  var days = MILESTONES[idx];
+  var cost = PRICES[idx];
+  var perDay = Math.round(cost / days);
+  var pct = (idx / (MILESTONES.length - 1)) * 100;
+  sliderDaysNum.textContent = days;
+  rchgCost.textContent = '₹' + cost;
+  rchgPerDay.textContent = '₹' + perDay + '/दिन';
+  sliderCta.textContent = 'भुगतान करें (₹' + cost + ')';
+  sliderFill.style.width = pct + '%';
+  sliderThumb.style.left = pct + '%';
+  sliderDots.forEach(function(dot, i) {
+    dot.classList.remove('active', 'passed');
+    if (i < idx) dot.classList.add('passed');
+    if (i === idx) dot.classList.add('active');
+  });
+  sliderLabels.forEach(function(lbl, i) {
+    lbl.classList.toggle('active-label', i === idx);
+  });
+}
+
+sliderDots.forEach(function(dot) {
+  dot.addEventListener('click', function() {
+    setSlider(parseInt(dot.dataset.idx));
+  });
+});
+
+// Drag/click on track
+var sliderTrack = document.querySelector('.slider-track');
+if (sliderTrack) {
+  function getIdxFromX(clientX) {
+    var rect = sliderTrack.getBoundingClientRect();
+    var pct = (clientX - rect.left) / rect.width;
+    pct = Math.max(0, Math.min(1, pct));
+    return Math.round(pct * (MILESTONES.length - 1));
+  }
+  sliderTrack.addEventListener('click', function(e) {
+    setSlider(getIdxFromX(e.clientX));
+  });
+  var dragging = false;
+  sliderTrack.addEventListener('mousedown', function() { dragging = true; });
+  document.addEventListener('mousemove', function(e) {
+    if (dragging) setSlider(getIdxFromX(e.clientX));
+  });
+  document.addEventListener('mouseup', function() { dragging = false; });
+  sliderTrack.addEventListener('touchstart', function() { dragging = true; });
+  sliderTrack.addEventListener('touchmove', function(e) {
+    if (dragging) { e.stopPropagation(); setSlider(getIdxFromX(e.touches[0].clientX)); }
+  });
+  sliderTrack.addEventListener('touchend', function() { dragging = false; });
+}
+
+setSlider(sliderIdx);
+
+// === Init ===
+prevBtn.disabled = true;
+</script>
+</body>
+</html>

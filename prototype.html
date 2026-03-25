@@ -903,8 +903,18 @@ body {
 <div class="phone-frame">
   <div class="screen-area">
 
-    <!-- Screen 1: Push Notification -->
-    <div class="screen notif-screen active" data-label="Push Notification">
+    <!-- Screen 1: Context - When plan is near expiring -->
+    <div class="screen yellow-screen active" data-label="Context: Plan Near Expiry">
+      <div class="status-bar" style="position:absolute;top:0;width:100%;">
+        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
+      </div>
+      <div class="yellow-title">When plan is near expiring</div>
+      <div class="yellow-subtitle">E.g. 2 hrs/days before plan expiry</div>
+      <div class="yellow-badge" onclick="navigate(1)" style="cursor:pointer;">Start</div>
+    </div>
+
+    <!-- Screen 2: Push Notification -->
+    <div class="screen notif-screen" data-label="Push Notification">
       <div class="notif-bg"></div>
       <div class="notif-card-wrapper">
         <div class="notif-card">
@@ -919,16 +929,6 @@ body {
           <div class="notif-action" onclick="navigate(1)" style="cursor:pointer;">&#x092A;&#x0942;&#x0930;&#x0940; &#x091C;&#x093E;&#x0928;&#x0915;&#x093E;&#x0930;&#x0940; &#x0926;&#x0947;&#x0916;&#x0947;&#x0902;</div>
         </div>
       </div>
-    </div>
-
-    <!-- Screen 2: Context - When plan is near expiring -->
-    <div class="screen yellow-screen" data-label="Context: Plan Near Expiry">
-      <div class="status-bar" style="position:absolute;top:0;width:100%;">
-        <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
-      </div>
-      <div class="yellow-title">When plan is near expiring</div>
-      <div class="yellow-subtitle">E.g. 2 hrs/days before plan expiry</div>
-      <div class="yellow-badge" onclick="navigate(1)" style="cursor:pointer;">User is on 50mbps plan</div>
     </div>
 
     <!-- Screen 3: Chat - Typing (was screen 4) -->
@@ -1152,7 +1152,7 @@ body {
       <div class="status-bar" style="position:absolute;top:0;width:100%;">
         <img src="New flow - Migration flow for old users on 50/Status Bar.svg" width="360" height="24" alt="Status Bar" style="width:100%;height:24px;">
       </div>
-      <div class="yellow-title">After 2 days of free net got expired</div>
+      <div class="yellow-title">When the free plan is about to expire</div>
     </div>
 
     <!-- Screen 11: Chat - Plan expiring (typing→reveal) -->
@@ -1184,9 +1184,9 @@ body {
         <div class="typing-dots" id="typingDots3">
           <span></span><span></span><span></span>
         </div>
-        <div class="chat-bubble left" id="typingReveal3" style="display:none;max-width:300px;">
+        <div class="chat-bubble left" id="typingReveal3" style="display:none;max-width:300px;color:#000;">
           <div>&#x0906;&#x092A;&#x0915;&#x093E; &#x0918;&#x0930; &#x0915;&#x093E; &#x0928;&#x0947;&#x091F; &#x091C;&#x0932;&#x094D;&#x0926;&#x0940; &#x0916;&#x0924;&#x094D;&#x092E; &#x0939;&#x094B; &#x0930;&#x0939;&#x093E; &#x0939;&#x0948;&#x0964;<br>&#x092A;&#x0930; &#x091F;&#x0947;&#x0902;&#x0936;&#x0928; &#x0915;&#x0940; &#x091C;&#x093C;&#x0930;&#x0942;&#x0930;&#x0924; &#x0928;&#x0939;&#x0940;&#x0902;</div>
-          <div style="margin-top:12px;font-size:13px;color:#665e75;line-height:1.5;">&#x0935;&#x094D;&#x092F;&#x094B;&#x092E; &#x0905;&#x092C; &#x092E;&#x093E;&#x0938;&#x093F;&#x0915; &#x092A;&#x094D;&#x0932;&#x093E;&#x0928; &#x092A;&#x0930; &#x0928;&#x0939;&#x0940;&#x0902;, &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x092E;&#x0949;&#x0921;&#x0932; &#x092A;&#x0930; &#x091A;&#x0932;&#x0924;&#x093E; &#x0939;&#x0948;&#x0964; &#x091C;&#x093F;&#x0938;&#x092E;&#x0947; &#x092A;&#x0942;&#x0930;&#x093E; &#x0915;&#x0902;&#x091F;&#x094D;&#x0930;&#x094B;&#x0932; &#x0906;&#x092A;&#x0915;&#x0947; &#x0939;&#x093E;&#x0925; &#x092E;&#x0947;&#x0902; &#x0939;&#x094B;&#x0924;&#x093E; &#x0939;&#x0948;&#x0964; &#x091C;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0928;&#x0947;&#x091F; &#x091A;&#x093E;&#x0939;&#x093F;&#x090F;, &#x0909;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0915;&#x093E; &#x0939;&#x0940; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930;&#x0947;&#x0902;&#x0964;</div>
+          <div style="margin-top:12px;font-size:13px;color:#000;line-height:1.5;">&#x0935;&#x094D;&#x092F;&#x094B;&#x092E; &#x0905;&#x092C; &#x092E;&#x093E;&#x0938;&#x093F;&#x0915; &#x092A;&#x094D;&#x0932;&#x093E;&#x0928; &#x092A;&#x0930; &#x0928;&#x0939;&#x0940;&#x0902;, &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x092E;&#x0949;&#x0921;&#x0932; &#x092A;&#x0930; &#x091A;&#x0932;&#x0924;&#x093E; &#x0939;&#x0948;&#x0964; &#x091C;&#x093F;&#x0938;&#x092E;&#x0947; &#x092A;&#x0942;&#x0930;&#x093E; &#x0915;&#x0902;&#x091F;&#x094D;&#x0930;&#x094B;&#x0932; &#x0906;&#x092A;&#x0915;&#x0947; &#x0939;&#x093E;&#x0925; &#x092E;&#x0947;&#x0902; &#x0939;&#x094B;&#x0924;&#x093E; &#x0939;&#x0948;&#x0964; &#x091C;&#x093F;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0928;&#x0947;&#x091F; &#x091A;&#x093E;&#x0939;&#x093F;&#x090F;, &#x0909;&#x0924;&#x0928;&#x0947; &#x0926;&#x093F;&#x0928; &#x0915;&#x093E; &#x0939;&#x0940; &#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930;&#x0947;&#x0902;&#x0964;</div>
           <div class="time">10:15 AM</div>
           <div class="cta-link" onclick="navigate(1)" style="cursor:pointer;">&#x0930;&#x093F;&#x091A;&#x093E;&#x0930;&#x094D;&#x091C; &#x0915;&#x0930;&#x0947;&#x0902;</div>
         </div>
@@ -1228,7 +1228,7 @@ body {
             <svg viewBox="0 0 24 24" width="20" height="20" fill="#d9008d"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
           </div>
         </div>
-        <div class="plan-card">
+        <div class="plan-card" onclick="navigate(1)" style="cursor:pointer;">
           <div class="plan-card-icon">
             <img src="New flow - Migration flow for old users on 50/Edit calendar.svg" width="24" height="24" alt="Edit Calendar">
           </div>
@@ -1375,7 +1375,7 @@ function navigate(dir) {
   nextBtn.disabled = current === screens.length - 1;
 
   // Trigger animations for current screen
-  if (current === 0) replayNotif();
+  if (current === 1) replayNotif();
   if (current === TYPING_IDX) startTyping();
   if (current === TYPING2_IDX) startTyping2();
   if (current === TYPING3_IDX) startTyping3();
@@ -1385,7 +1385,7 @@ function navigate(dir) {
 
 // === Notification replay ===
 function replayNotif() {
-  var card = screens[0].querySelector('.notif-card');
+  var card = screens[1].querySelector('.notif-card');
   if (card) { card.style.animation = 'none'; card.offsetHeight; card.style.animation = ''; }
 }
 
